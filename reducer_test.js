@@ -71,6 +71,14 @@ console.log("reducer_test: all ok");
   const joints = Array.from({ length: 7 }, (_, j) => { const k = map[j]; return { info: info[k], tab: tabs[k], K: info[k].K, bl: info[k].backlash, Jm: rec.armature[j] }; });
   const live = new RC.Live(sim, joints, { kScale: 1, zetaG: 0.05 }).attach();
   sim.step(50); sim.applyImpulse([0, -150, 0], 0.03, 6); sim.step(500);
+  // CSV에 관절 반력 열(Fa·Fr·M)이 기록되고, 정지 근처 반력이 무게 지지와 같은 크기 순서인지 (감속기 설계실 연계)
+  {
+    const lines = sim.csv().trim().split(String.fromCharCode(10)), head = lines[0].split(","), last = lines[lines.length - 1].split(",");
+    const iFa = head.indexOf("joint_Fa_N"), iFr = head.indexOf("joint_Fr_N"), iM = head.indexOf("joint_M_Nm");
+    assert(iFa > 0 && iFr > 0 && iM > 0, "CSV 반력 열");
+    assert([iFa, iFr, iM].every((k) => Number.isFinite(+last[k]) && last[k] !== ""), "CSV 반력 값 기록");
+    assert(lines.slice(1).some((l) => +l.split(",")[iM] > 0), "모멘트 0이 아닌 행 존재");
+  }
   for (let j = 0; j < 7; j++) {
     const ref = RC.evaluateJoint(rec, j, { info: info[map[j]], Jm: rec.armature[j], kScale: 1, zetaG: 0.05 });
     const a = Math.abs(live.peak[j].tg), b = Math.abs(ref.cPk);

@@ -565,7 +565,8 @@
         this.nextLog = t + 1 / c.logHz;
         if (this.log.length < 3600 * c.logHz) this.log.push({ t, tgt: Array.from(this.traj.target), ref: Array.from(this.traj.q), q: Array.from(q), qd: Array.from(qd),
           tau: Array.from(this.tauOut), raw: Array.from(this.tauRaw), sat: this.sat.slice(), arm: this.arm.armMass, pay: this.payloadMass, off: this.arm.payload.off.slice(),
-          mode: this.cfg.mode, ext: this.extForce.slice(), cf: this.contactForce });
+          mode: this.cfg.mode, ext: this.extForce.slice(), cf: this.contactForce,
+          wr: this.lastWrench ? this.lastWrench.map(w => [w.Fa, w.Fr, w.M]) : null });
       }
     }
     trailWindow() { const k = this.cfg.trailSec * this.cfg.trailHz + 1; return this.trail.length > k ? this.trail.slice(-k) : this.trail; }
@@ -573,12 +574,14 @@
       const d = (r) => (r * 180 / Math.PI);
       const head = ["time_s", "joint", "target_deg", "traj_ref_deg", "actual_deg", "displacement_deg", "velocity_deg_s",
         "output_torque_Nm", "cmd_torque_unclipped_Nm", "torque_limit_Nm", "saturated", "arm_mass_kg", "payload_kg", "payload_off_x_m", "payload_off_y_m", "payload_off_z_m",
-        "control_mode", "ext_force_x_N", "ext_force_y_N", "ext_force_z_N", "contact_force_max_N"];
+        "control_mode", "ext_force_x_N", "ext_force_y_N", "ext_force_z_N", "contact_force_max_N",
+        "joint_Fa_N", "joint_Fr_N", "joint_M_Nm"];   // 관절 반력(감속기 출력 베어링 하중): 감속기 판정 페이지에서만 기록, 없으면 빈칸
       const rows = [head.join(",")];
       for (const r of this.log) for (let i = 0; i < N; i++) {
         rows.push([r.t.toFixed(4), this.names[i], d(r.tgt[i]).toFixed(4), d(r.ref[i]).toFixed(4), d(r.q[i]).toFixed(4), d(r.q[i] - this.ref[i]).toFixed(4),
           d(r.qd[i]).toFixed(4), r.tau[i].toFixed(5), r.raw[i].toFixed(5), this.arm.effort[i], r.sat[i] ? 1 : 0, r.arm.toFixed(5), r.pay.toFixed(5),
-          r.off[0], r.off[1], r.off[2], r.mode, r.ext[0].toFixed(3), r.ext[1].toFixed(3), r.ext[2].toFixed(3), r.cf.toFixed(2)].join(","));
+          r.off[0], r.off[1], r.off[2], r.mode, r.ext[0].toFixed(3), r.ext[1].toFixed(3), r.ext[2].toFixed(3), r.cf.toFixed(2),
+          ...(r.wr ? [r.wr[i][0].toFixed(3), r.wr[i][1].toFixed(3), r.wr[i][2].toFixed(4)] : ["", "", ""])].join(","));
       }
       return rows.join("\n");
     }
