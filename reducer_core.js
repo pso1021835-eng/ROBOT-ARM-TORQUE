@@ -260,6 +260,7 @@
       const pl = s.pulses[0];
       const ext = s.extPoint && Math.hypot(...s.extForce) > 0 ? { link: pl ? pl.link : N - 1, p: s.extPoint, F: s.extForce } : null;
       const W = jointWrench(s.arm, q0, qd0, qdd, ext);
+      s.lastWrench = W;   // CSV 기록용 (감속기 설계실 출력 베어링 외력 연계)
       const row = { t: s.t, rig: Array.from(s.tauOut), tg: new Array(N), gap: new Array(N), k: new Array(N), part: new Array(N), contact: s.contacts.length > 0, ext: !!ext };
       for (let j = 0; j < N; j++) {
         const jp = this.joints[j], st = this.st[j];
